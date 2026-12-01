@@ -233,8 +233,8 @@
     </div>
 
     <header class="masthead wrap">
-      <h1 class="brand">দৈনিক <span class="red">কালীগঞ্জ</span></h1>
-      <p class="tagline">সত্যের সন্ধানে প্রতিদিন — কালীগঞ্জ থেকে সারাদেশের খবর</p>
+      <h1 class="brand" id="brandName">দৈনিক <span class="red">কালীগঞ্জ</span></h1>
+      <p class="tagline" id="brandTagline">সত্যের সন্ধানে প্রতিদিন — কালীগঞ্জ থেকে সারাদেশের খবর</p>
       <div class="rule"></div>
       <div class="ticker" aria-label="সর্বশেষ খবর">
         <div class="lbl">সর্বশেষ</div>
@@ -339,7 +339,7 @@
     <div id="reader" role="dialog" aria-modal="true" aria-label="খবর পড়ুন">
       <div class="reader-bar">
         <div class="wrap">
-          <span class="brand-sm">দৈনিক <span class="red">কালীগঞ্জ</span></span>
+          <span class="brand-sm" id="readerBrand">দৈনিক <span class="red">কালীগঞ্জ</span></span>
           <button class="closebtn" id="closeReader">✕ বন্ধ করুন</button>
         </div>
       </div>
@@ -349,7 +349,7 @@
 
     <footer>
       <div class="wrap">
-        <div class="fbrand">দৈনিক <span class="red">কালীগঞ্জ</span></div>
+        <div class="fbrand" id="footBrand">দৈনিক <span class="red">কালীগঞ্জ</span></div>
         <div class="cols">
           <div>
             <h4>আমাদের কথা</h4>
@@ -368,15 +368,16 @@
           <div>
             <h4>যোগাযোগ</h4>
             <ul>
-              <li>সম্পাদক: আব্দুল্লাহ আল নোমান</li>
-              <li>প্রধান কার্যালয়: কাওরান বাজার, ঢাকা-১২১৫, বাংলাদেশ</li>
+              <li id="footEditor">সম্পাদক: আব্দুল্লাহ আল নোমান</li>
+              <li id="footHq">প্রধান কার্যালয়: কাওরান বাজার, ঢাকা-১২১৫, বাংলাদেশ</li>
+              <li id="footPhone" style="display:none;"></li>
               <li>খবর পাঠাতে সম্পাদকের সঙ্গে যোগাযোগ করুন</li>
             </ul>
           </div>
         </div>
         <div class="fine">
           <span>© ২০২৬ দৈনিক কালীগঞ্জ। সর্বস্বত্ব সংরক্ষিত। উদ্বোধনী সংস্করণের খবরসমূহ নমুনা হিসেবে সংযোজিত।</span>
-          <span>সম্পাদক ও প্রকাশক: আব্দুল্লাহ আল নোমান</span>
+          <span id="footEditor2">সম্পাদক ও প্রকাশক: আব্দুল্লাহ আল নোমান</span>
         </div>
       </div>
     </footer>
@@ -766,6 +767,57 @@
         document.getElementById('navWrap').innerHTML = html;
       }
 
+      /* ---------- পত্রিকার তথ্য: APK-তে বদলালে সাইটেও বদলে যায় ----------
+         একই row-র data.org থেকে নাম, ট্যাগলাইন, ঠিকানা ও ফোন পড়া হয়,
+         আর সম্পাদকের নাম নেওয়া হয় data.members থেকে (role='editor')।
+         সদস্যদের তালিকা কখনো পেজে দেখানো হয় না — শুধু সম্পাদকের নামটুকু।
+         org না থাকলে আগের ডিফল্ট লেখাই থেকে যায়। */
+      function brandHTML(name){
+        var parts = String(name).trim().split(/\s+/);
+        if (parts.length > 1){
+          var last = parts.pop();
+          return esc(parts.join(' ')) + ' <span class="red">' + esc(last) + '</span>';
+        }
+        return esc(name);
+      }
+      function applyOrg(data){
+        var org = (data && data.org) || {};
+        var name = String(org.name || '').trim();
+        var tagline = String(org.tagline || '').trim();
+        var hq = String(org.hq || '').trim();
+        var phone = String(org.phone || '').trim();
+        var editor = '';
+        var members = (data && data.members) || [];
+        for (var i = 0; i < members.length; i++){
+          if (members[i] && members[i].role === 'editor' && members[i].name){
+            editor = String(members[i].name).trim(); break;
+          }
+        }
+        if (name){
+          document.getElementById('brandName').innerHTML = brandHTML(name);
+          document.getElementById('readerBrand').innerHTML = brandHTML(name);
+          document.getElementById('footBrand').innerHTML = brandHTML(name);
+        }
+        if (tagline){
+          document.getElementById('brandTagline').textContent = tagline;
+        }
+        if (name || tagline){
+          document.title = (name || 'দৈনিক কালীগঞ্জ') + ' — ' + (tagline || 'সত্যের সন্ধানে প্রতিদিন');
+        }
+        if (editor){
+          document.getElementById('footEditor').textContent = 'সম্পাদক: ' + editor;
+          document.getElementById('footEditor2').textContent = 'সম্পাদক ও প্রকাশক: ' + editor;
+        }
+        if (hq){
+          document.getElementById('footHq').textContent = 'প্রধান কার্যালয়: ' + hq;
+        }
+        if (phone){
+          var fp = document.getElementById('footPhone');
+          fp.textContent = 'ফোন: ' + phone;
+          fp.style.display = '';
+        }
+      }
+
       function loadLive(){
         if (!window.fetch) return;
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
@@ -780,6 +832,7 @@
         }).then(function(rows){
           if (!rows || !rows.length || !rows[0].data) return;
           var data = rows[0].data;
+          try { applyOrg(data); } catch(e){}
           var tomb = (data.tombstones && data.tombstones.articles) || [];
           var arts = (data.articles || []).filter(function(a){
             return a && a.status === 'published' && a.title && tomb.indexOf(a.id) < 0;
