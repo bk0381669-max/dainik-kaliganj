@@ -103,6 +103,7 @@
       .lead .main:hover h2{ color:var(--accent); }
       .lead .main p{ color:var(--ink2); margin:0; font-size:1.06rem; }
       .kicker{ color:var(--accent); font-weight:700; font-size:.92rem; }
+      .sample-badge{ display:inline-block; background:var(--panel2); color:var(--ink2); border:1px solid var(--line2); font-size:.72rem; font-weight:700; line-height:1.5; padding:1px 9px; border-radius:999px; vertical-align:middle; margin-left:7px; }
       .side h3, .sect-head h2{ font-family:"Noto Serif Bengali",serif; }
       .side{ border-left:1px solid var(--line); padding-left:22px; }
       .side h3{ margin:2px 0 10px; font-size:1.25rem; border-bottom:2px solid var(--ink); padding-bottom:8px; }
@@ -533,41 +534,58 @@
       ];
 
       function byId(id){ for (var i=0;i<NEWS.length;i++) if (NEWS[i].id===id) return NEWS[i]; return null; }
-      function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+      function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+      function badgeHTML(a){ return a.sample ? '<span class="sample-badge">নমুনা</span>' : ''; }
 
       function cardHTML(a){
         if (a.img){
-          return '<article class="card" data-open="'+a.id+'" tabindex="0" role="button">'
-            + '<img src="'+a.img+'" alt="'+esc(a.caption||a.title)+'" loading="lazy" />'
-            + '<span class="kicker">'+a.cat+'</span>'
+          return '<article class="card" data-open="'+esc(a.id)+'" tabindex="0" role="button">'
+            + '<img src="'+esc(a.img)+'" alt="'+esc(a.caption||a.title)+'" loading="lazy" />'
+            + '<span class="kicker">'+esc(a.cat)+'</span>' + badgeHTML(a)
             + '<h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p>'
-            + '<div class="meta">'+a.author+' • '+a.time+'</div></article>';
+            + '<div class="meta">'+esc(a.author)+' • '+esc(a.time)+'</div></article>';
         }
-        return '<div class="ti" data-open="'+a.id+'" tabindex="0" role="button"><span class="kicker">'+a.cat+'</span>'
-          + '<h4>'+esc(a.title)+'</h4><div class="meta">'+a.author+' • '+a.time+'</div></div>';
+        return '<div class="ti" data-open="'+esc(a.id)+'" tabindex="0" role="button"><span class="kicker">'+esc(a.cat)+'</span>' + badgeHTML(a)
+          + '<h4>'+esc(a.title)+'</h4><div class="meta">'+esc(a.author)+' • '+esc(a.time)+'</div></div>';
+      }
+
+      function pickSide(lead){
+        if (!LIVE){
+          var s = ["a2","a5","a4","a8"].map(byId).filter(function(a){ return a && a.id !== lead.id; });
+          if (s.length) return s;
+        }
+        var out = [];
+        NEWS.forEach(function(a){ if (a.id !== lead.id && a.img) out.push(a); });
+        NEWS.forEach(function(a){ if (a.id !== lead.id && !a.img && out.length < 4) out.push(a); });
+        return out.slice(0,4);
+      }
+      function pickLatest(){
+        if (!LIVE){
+          var l = ["a2","a9","a3","a10","a5","a4","a6"].map(byId).filter(Boolean);
+          if (l.length) return l;
+        }
+        return NEWS.slice(0,7);
       }
 
       function renderHome(){
-        var lead = NEWS.filter(function(a){return a.lead;})[0];
+        var lead = NEWS.filter(function(a){return a.lead;})[0]
+          || NEWS.filter(function(a){return a.img;})[0] || NEWS[0];
+        if (!lead) return;
         document.getElementById('leadMain').setAttribute('data-open', lead.id);
         document.getElementById('leadMain').innerHTML =
-          '<img src="'+lead.img+'" alt="'+esc(lead.caption)+'" />'
-          + '<span class="kicker">'+lead.cat+' • প্রধান খবর</span>'
+          (lead.img ? '<img src="'+esc(lead.img)+'" alt="'+esc(lead.caption || lead.title)+'" />' : '')
+          + '<span class="kicker">'+esc(lead.cat)+' • প্রধান খবর</span>' + badgeHTML(lead)
           + '<h2>'+esc(lead.title)+'</h2><p>'+esc(lead.excerpt)+'</p>'
-          + '<div class="meta">'+lead.author+' • '+lead.time+'</div>';
+          + '<div class="meta">'+esc(lead.author)+' • '+esc(lead.time)+'</div>';
 
-        var sideIds = ["a2","a5","a4","a8"];
-        document.getElementById('sideList').innerHTML = sideIds.map(function(id){
-          var a = byId(id);
-          return '<div class="item" data-open="'+a.id+'" tabindex="0" role="button">'
-            + '<img src="'+a.img+'" alt="'+esc(a.caption)+'" loading="lazy" />'
-            + '<div><span class="kicker">'+a.cat+'</span><h4>'+esc(a.title)+'</h4><div class="meta">'+a.time+'</div></div></div>';
+        document.getElementById('sideList').innerHTML = pickSide(lead).map(function(a){
+          return '<div class="item" data-open="'+esc(a.id)+'" tabindex="0" role="button">'
+            + (a.img ? '<img src="'+esc(a.img)+'" alt="'+esc(a.caption || a.title)+'" loading="lazy" />' : '')
+            + '<div><span class="kicker">'+esc(a.cat)+'</span>'+badgeHTML(a)+'<h4>'+esc(a.title)+'</h4><div class="meta">'+esc(a.time)+'</div></div></div>';
         }).join('');
 
-        var order = ["a2","a9","a3","a10","a5","a4","a6"];
-        document.getElementById('latestList').innerHTML = order.map(function(id){
-          var a = byId(id);
-          return '<div class="row" data-open="'+a.id+'" tabindex="0" role="button"><span class="tm">'+a.clock+'</span><h4>'+esc(a.title)+'</h4></div>';
+        document.getElementById('latestList').innerHTML = pickLatest().map(function(a){
+          return '<div class="row" data-open="'+esc(a.id)+'" tabindex="0" role="button"><span class="tm">'+esc(a.clock)+'</span><h4>'+esc(a.title)+'</h4></div>';
         }).join('');
 
         var html = "";
@@ -613,14 +631,15 @@
 
       function openArticle(id){
         var a = byId(id); if (!a) return;
-        var html = '<span class="kicker">'+a.cat+'</span><h1>'+esc(a.title)+'</h1>'
-          + '<div class="byline"><span><b>'+esc(a.author)+'</b></span><span>প্রকাশ: মঙ্গলবার, ১ ডিসেম্বর ২০২৬, '+a.clock+'</span><span>'+a.time+'</span></div>';
-        if (a.img) html += '<figure><img src="'+a.img+'" alt="'+esc(a.caption)+'" /><figcaption>'+esc(a.caption)+' | '+esc(a.credit)+'</figcaption></figure>';
+        var html = '<span class="kicker">'+esc(a.cat)+'</span>' + badgeHTML(a) + '<h1>'+esc(a.title)+'</h1>'
+          + '<div class="byline"><span><b>'+esc(a.author)+'</b></span><span>প্রকাশ: '+esc(a.dateFull || ('মঙ্গলবার, ১ ডিসেম্বর ২০২৬, ' + a.clock))+'</span><span>'+esc(a.time)+'</span></div>';
+        if (a.img) html += '<figure><img src="'+esc(a.img)+'" alt="'+esc(a.caption || a.title)+'" />'
+          + (a.caption ? '<figcaption>'+esc(a.caption)+(a.credit ? ' | '+esc(a.credit) : '')+'</figcaption>' : '') + '</figure>';
         html += '<div class="body">' + a.body.map(function(p){ return '<p>'+esc(p)+'</p>'; }).join('') + '</div>';
         document.getElementById('articleBox').innerHTML = html;
         var rel = NEWS.filter(function(x){ return x.id!==a.id; }).slice(0,4);
         document.getElementById('relBox').innerHTML = '<h3>আরও পড়ুন</h3>' + rel.map(function(x){
-          return '<div class="ri" data-open="'+x.id+'" tabindex="0" role="button">'+esc(x.title)+' <span class="meta">('+x.cat+')</span></div>';
+          return '<div class="ri" data-open="'+esc(x.id)+'" tabindex="0" role="button">'+esc(x.title)+' <span class="meta">('+esc(x.cat)+')</span></div>';
         }).join('');
         var r = document.getElementById('reader');
         r.classList.add('open'); r.scrollTop = 0;
@@ -674,7 +693,114 @@
         setNav('');
       });
 
+      /* ---------- অনলাইন সিঙ্ক: APK-তে প্রকাশিত খবর এখানেও দেখায় ----------
+         একই সার্ভার (Supabase app_state, row id=5) থেকে শুধু পড়া হয় —
+         এই সাইট কখনো সেখানে কিছু লেখে না। খবর পাওয়া না গেলে কিংবা
+         নেট না থাকলে আগের বিল্ট-ইন নমুনা খবরই দেখায়। */
+      var LIVE = false;
+      var SB_URL = 'https://xgapjajzsjzgtkjbqqlu.supabase.co/rest/v1/app_state?id=eq.5&select=data';
+      var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnYXBqYWp6c2p6Z3RramJxcWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwODAwNjAsImV4cCI6MjEwOTY1NjA2MH0.OX6Z1c0zAS1lEicKMykXl8s5pgnnTX57uBjn9Ldaeak';
+
+      function bnNum(s){ return String(s).replace(/[0-9]/g, function(d){ return '০১২৩৪৫৬৭৮৯'.charAt(+d); }); }
+      function dhakaClock(iso){
+        var d = new Date(iso); if (isNaN(d.getTime())) return '';
+        var h = d.getHours(), m = d.getMinutes();
+        try {
+          var parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Dhaka', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(d);
+          for (var i=0;i<parts.length;i++){
+            if (parts[i].type === 'hour') h = +parts[i].value;
+            if (parts[i].type === 'minute') m = +parts[i].value;
+          }
+        } catch(e){}
+        var part = h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকেল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
+        var h12 = h % 12; if (h12 === 0) h12 = 12;
+        return part + ' ' + bnNum(h12) + ':' + bnNum((m < 10 ? '0' : '') + m);
+      }
+      function dhakaDate(iso){
+        var d = new Date(iso); if (isNaN(d.getTime())) return '';
+        try { return new Intl.DateTimeFormat('bn-BD', { timeZone:'Asia/Dhaka', weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(d); }
+        catch(e){ return ''; }
+      }
+      function relTime(iso){
+        var d = new Date(iso); if (isNaN(d.getTime())) return '';
+        var diff = Date.now() - d.getTime(); if (diff < 0) diff = 0;
+        var min = Math.floor(diff / 60000);
+        if (min < 1) return 'এইমাত্র';
+        if (min < 60) return bnNum(min) + ' মিনিট আগে';
+        var hr = Math.floor(min / 60);
+        if (hr < 24) return bnNum(hr) + ' ঘণ্টা আগে';
+        var day = Math.floor(hr / 24);
+        if (day < 30) return bnNum(day) + ' দিন আগে';
+        return dhakaDate(iso);
+      }
+
+      function convertArticle(a, catMap, fbMap){
+        var name = catMap[a.category] || a.category || '';
+        if (name === 'কালীগঞ্জ ও ঝিনাইদহ') name = 'স্থানীয়';
+        var fb = fbMap[a.id] || null;
+        var img = a.photo || (fb ? fb.img : null);
+        var paras = String(a.body || '').split(/\n\s*\n/).map(function(p){ return p.trim(); }).filter(Boolean);
+        if (!paras.length && a.excerpt) paras = [a.excerpt];
+        var excerpt = a.excerpt || (paras.length ? (paras[0].length > 190 ? paras[0].slice(0,190) + '…' : paras[0]) : '');
+        var when = a.publishedAt || a.createdAt || a.updatedAt || '';
+        var dstr = dhakaDate(when), cstr = dhakaClock(when);
+        return {
+          id: a.id, cat: name, title: a.title, excerpt: excerpt,
+          img: img || null,
+          caption: (!a.photo && fb) ? (fb.caption || '') : '',
+          credit: (!a.photo && fb) ? (fb.credit || '') : '',
+          author: a.authorName || 'নিজস্ব প্রতিবেদক',
+          time: relTime(when), clock: cstr,
+          dateFull: (dstr ? dstr + ', ' : '') + cstr,
+          body: paras, sample: !!a.isSample
+        };
+      }
+
+      function buildNav(cats){
+        if (!cats || !cats.length) return;
+        var html = '<button data-cat="home" class="on">প্রথম পাতা</button>';
+        cats.forEach(function(c){
+          var key = (c.name === 'কালীগঞ্জ ও ঝিনাইদহ') ? 'স্থানীয়' : c.name;
+          html += '<button data-cat="'+esc(key)+'">'+esc(c.name)+'</button>';
+        });
+        document.getElementById('navWrap').innerHTML = html;
+      }
+
+      function loadLive(){
+        if (!window.fetch) return;
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 9000) : null;
+        fetch(SB_URL, {
+          headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY },
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function(r){
+          if (timer) clearTimeout(timer);
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json();
+        }).then(function(rows){
+          if (!rows || !rows.length || !rows[0].data) return;
+          var data = rows[0].data;
+          var tomb = (data.tombstones && data.tombstones.articles) || [];
+          var arts = (data.articles || []).filter(function(a){
+            return a && a.status === 'published' && a.title && tomb.indexOf(a.id) < 0;
+          });
+          if (!arts.length) return;
+          var catMap = {};
+          (data.categories || []).forEach(function(c){ catMap[c.id] = c.name; });
+          arts.sort(function(x, y){
+            return String(y.publishedAt || y.createdAt || '').localeCompare(String(x.publishedAt || x.createdAt || ''));
+          });
+          var fbMap = {};
+          NEWS.forEach(function(a){ fbMap[a.id] = a; });
+          NEWS = arts.map(function(a){ return convertArticle(a, catMap, fbMap); });
+          LIVE = true;
+          buildNav(data.categories);
+          renderHome();
+        }).catch(function(){ /* সার্ভার/নেট ব্যর্থ হলে বিল্ট-ইন নমুনা খবরই থাকে */ });
+      }
+
       renderHome();
+      loadLive();
     </script>
   </body>
 </html>
